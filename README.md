@@ -40,9 +40,9 @@ Abre `http://localhost:8842` en el navegador.
 ## Dos formas de rezar el Rosario
 
 - **Rezar el Rosario:** la app reza todo y avanza sola.
-- **Rezar con camándula:** la app reza la primera mitad de cada oración
-  (archivos `*_guia.mp3`), la persona responde y toca el centro de la
-  camándula para pasar a la siguiente cuenta.
+- **Rezar con camándula:** a dos voces, con un toque por cuenta. En los
+  misterios 1, 3 y 5 empieza la app (`*_guia.mp3`) y la persona responde; en
+  el 2 y el 4 empieza la persona y la app termina (`*_respuesta.mp3`).
 
 ### Regenerar o añadir audio con IA
 

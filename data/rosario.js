@@ -91,7 +91,8 @@ export const ORACIONES = {
 
 // Invocaciones de la Letanía Lauretana (cada una se puede leer con "Ruega por nosotros").
 // Oraciones que en el modo camándula se rezan a dos voces:
-// "guia" la reza la app y "respuesta" la persona.
+// "guia" es la primera mitad y "respuesta" la segunda. En los misterios
+// 1, 3 y 5 empieza la app; en el 2 y el 4 empieza la persona.
 export const PARTES = {
   padre_nuestro: {
     guia:

@@ -61,30 +61,35 @@ export function buildCamandulaSteps(mysteryKey, { incluirLetanias = false } = {}
   const steps = [];
 
   const completa = (id, titulo, extra = {}) => ({ ...oracionStep(id, titulo), ...extra });
-  const dosVoces = (id, titulo, extra) => ({
-    titulo,
-    texto: PARTES[id].guia,
-    respuesta: PARTES[id].respuesta,
-    audioSrc: `${AUDIO_BASE}${id}_guia.mp3`,
-    ...extra,
-  });
+  // `texto` es siempre lo que reza la app y `respuesta` lo que reza la persona.
+  const dosVoces = (id, titulo, extra) => {
+    const { guia, respuesta } = PARTES[id];
+    return {
+      titulo,
+      texto: extra.empiezaPersona ? respuesta : guia,
+      respuesta: extra.empiezaPersona ? guia : respuesta,
+      audioSrc: `${AUDIO_BASE}${id}_${extra.empiezaPersona ? "respuesta" : "guia"}.mp3`,
+      ...extra,
+    };
+  };
 
   steps.push(completa("senal_cruz", "Señal de la Cruz"));
   steps.push(completa("contricion"));
 
   set.lista.forEach((misterio, mi) => {
     const decena = mi + 1;
+    const empiezaPersona = decena % 2 === 0; // se van intercalando
     steps.push({
       titulo: misterio.titulo,
       texto: misterio.texto,
       audioSrc: `${MISTERIOS_AUDIO_BASE}${mysteryKey}-${decena}.mp3`,
       decena,
     });
-    steps.push(dosVoces("padre_nuestro", "Padre Nuestro", { decena, cuenta: 0 }));
+    steps.push(dosVoces("padre_nuestro", "Padre Nuestro", { decena, empiezaPersona, cuenta: 0 }));
     for (let i = 1; i <= 10; i++) {
-      steps.push(dosVoces("ave_maria", `Ave María ${i} de 10`, { decena, cuenta: i }));
+      steps.push(dosVoces("ave_maria", `Ave María ${i} de 10`, { decena, empiezaPersona, cuenta: i }));
     }
-    steps.push(dosVoces("gloria", "Gloria", { decena, cuenta: 11 }));
+    steps.push(dosVoces("gloria", "Gloria", { decena, empiezaPersona, cuenta: 11 }));
     steps.push(completa("fatima", undefined, { decena, cuenta: 12 }));
   });
 

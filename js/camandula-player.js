@@ -2,8 +2,10 @@ import { voiceEngine } from "./voice-engine.js";
 
 const TOTAL_CUENTAS = 12; // Padre Nuestro + 10 Ave Marías + Gloria
 
-// Rosario a dos voces: la app reza la guía, la persona responde y toca
-// el centro de la camándula para pasar a la siguiente cuenta.
+// Rosario a dos voces, con un toque por cuenta en el centro de la camándula.
+// - Empieza la app: reza su parte, la persona responde y toca para seguir.
+// - Empieza la persona (misterios 2 y 4): reza su parte, toca, la app termina
+//   y pasa sola a la siguiente cuenta.
 export class CamandulaPlayer {
   constructor(container, steps) {
     this.container = container;
@@ -31,17 +33,25 @@ export class CamandulaPlayer {
       return `<span class="${clases.join(" ")}" style="left:${x}%;top:${y}%"></span>`;
     }).join("");
 
+    const quienEmpieza = step.decena % 2 === 0 ? "empiezas tú" : "empieza la app";
+    const parteApp = `
+        ${step.respuesta ? `<span class="cam-label">Reza la app</span>` : ""}
+        <p class="cam-texto">${step.texto}</p>`;
+    const partePersona = step.respuesta
+      ? `
+        <span class="cam-label">${step.empiezaPersona ? "Empiezas tú" : "Tu respuesta"}</span>
+        <p class="cam-texto cam-respuesta">${step.respuesta}</p>`
+      : "";
+
     this.container.innerHTML = `
-      <div class="pray-progress">${step.decena ? `Decena ${step.decena} de 5` : `Paso ${this.index + 1} de ${this.steps.length}`}</div>
+      <div class="pray-progress">${step.decena ? `Decena ${step.decena} de 5 · ${quienEmpieza}` : `Paso ${this.index + 1} de ${this.steps.length}`}</div>
       <div class="camandula">
         ${cuentas}
         <button class="cam-boton" id="btn-cuenta"></button>
       </div>
       <div class="cam-card">
         <h2 class="pray-title">${step.titulo}</h2>
-        ${step.respuesta ? `<span class="cam-label">Reza la app</span>` : ""}
-        <p class="cam-texto">${step.texto}</p>
-        ${step.respuesta ? `<span class="cam-label">Tu respuesta</span><p class="cam-texto cam-respuesta">${step.respuesta}</p>` : ""}
+        ${step.empiezaPersona ? partePersona + parteApp : parteApp + partePersona}
       </div>
       <div class="cam-controles">
         <button id="btn-anterior">‹ Anterior</button>
@@ -63,6 +73,9 @@ export class CamandulaPlayer {
     };
     this.container.classList.toggle("tu-turno", this.estado === "turno");
     this.container.querySelector("#btn-cuenta").innerHTML = etiquetas[this.estado];
+    // Si la persona aún no ha rezado su inicio, no hay nada que repetir.
+    this.container.querySelector("#btn-repetir").disabled =
+      this.estado === "turno" && Boolean(this.current.empiezaPersona);
   }
 
   tocar() {
@@ -73,6 +86,7 @@ export class CamandulaPlayer {
 
     if (this.estado === "fin") return;
     if (this.estado === "inicio") return this.ir(this.index);
+    if (this.estado === "turno" && this.current.empiezaPersona) return this.rezarApp();
     if (this.index < this.steps.length - 1) return this.ir(this.index + 1);
 
     voiceEngine.stop();
@@ -86,12 +100,25 @@ export class CamandulaPlayer {
 
   ir(index) {
     if (index < 0) return;
+    voiceEngine.stop();
     this.index = index;
-    this.estado = "escucha";
+    this.estado = this.current.empiezaPersona ? "turno" : "escucha";
     this.render();
+    if (!this.current.empiezaPersona) this.rezarApp();
+  }
+
+  rezarApp() {
+    this.estado = "escucha";
+    this.pintarEstado();
     voiceEngine.speak(this.current.texto, {
       audioSrc: this.current.audioSrc,
       onEnd: () => {
+        if (this.current.empiezaPersona) {
+          // Un toque justo en el cambio no debe contar para la cuenta nueva.
+          this.ultimoToque = Date.now();
+          this.ir(this.index + 1);
+          return;
+        }
         this.estado = "turno";
         this.pintarEstado();
       },

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "rosario-v4";
+const CACHE_VERSION = "rosario-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -33,6 +33,9 @@ const APP_SHELL = [
   "./audio/rosario/padre_nuestro_guia.mp3",
   "./audio/rosario/ave_maria_guia.mp3",
   "./audio/rosario/gloria_guia.mp3",
+  "./audio/rosario/padre_nuestro_respuesta.mp3",
+  "./audio/rosario/ave_maria_respuesta.mp3",
+  "./audio/rosario/gloria_respuesta.mp3",
   "./audio/rosario/padre_nuestro.mp3",
   "./audio/rosario/ave_maria.mp3",
   "./audio/rosario/gloria.mp3",

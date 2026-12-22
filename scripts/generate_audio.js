@@ -46,7 +46,9 @@ const jobs = [
   ...Object.values(ORACIONES)
     .filter((o) => o.audio)
     .map((o) => ({ name: o.id, text: o.texto, voice: voz(o.id) })),
-  ...Object.entries(PARTES).map(([id, p]) => ({ name: `${id}_guia`, text: p.guia, voice: voz(id) })),
+  ...Object.entries(PARTES).flatMap(([id, p]) =>
+    ["guia", "respuesta"].map((mitad) => ({ name: `${id}_${mitad}`, text: p[mitad], voice: voz(id) }))
+  ),
   ...Object.entries(MISTERIOS).flatMap(([key, set]) =>
     set.lista.map((m, i) => ({ name: `misterios/${key}-${i + 1}`, text: m.texto, voice: VOICES.female }))
   ),

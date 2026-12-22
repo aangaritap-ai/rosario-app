@@ -113,7 +113,7 @@ function renderRosarioSetup(modo = "rosario") {
     <div class="view">
       ${header(modo === "camandula" ? "Rezar con camándula" : "Rezar el Rosario", "#/")}
       <div class="view-content">
-        ${modo === "camandula" ? `<p class="hint-text">La app reza la primera parte y tú respondes. Toca el centro de la camándula para pasar a la siguiente cuenta.</p>` : ""}
+        ${modo === "camandula" ? `<p class="hint-text">En el primer misterio empieza la app y tú respondes; en el segundo empiezas tú y la app responde, y así se van intercalando. Toca el centro de la camándula cada vez que termines tu parte.</p>` : ""}
         <p class="section-label">Elige los misterios</p>
         <div class="radio-group">${opciones}</div>
         <label class="checkbox-row">
