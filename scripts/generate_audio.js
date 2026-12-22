@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "./env.js";
-import { ORACIONES, MISTERIOS } from "../data/rosario.js";
+import { ORACIONES, MISTERIOS, PARTES } from "../data/rosario.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = loadEnv();
@@ -14,12 +14,11 @@ if (!apiKey) {
 
 const VOICES = {
   female: "D9MdulIxfrCUUJcGNQon", // Jhenny 3 - Meditation & Affirmations (latinoamericana)
-  male: "nGWdleEWLghpMtgoCWhM", // Nelson Angarita Parra
+  guia: "W1hAcdh0RNsPYUA7fkJh", // Padre Nuestro y Acto de Contrición
 };
 const MODEL_ID = "eleven_flash_v2_5"; // modelo más económico de ElevenLabs
 
-// Oraciones que se leen con voz masculina; el resto usa la voz femenina.
-const MALE_ORACIONES = new Set(["padre_nuestro", "credo"]);
+const VOZ_GUIA = new Set(["padre_nuestro", "contricion"]);
 
 async function synth(text, voiceId) {
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
@@ -40,44 +39,41 @@ async function synth(text, voiceId) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-let totalChars = 0;
+const audioDir = path.join(__dirname, "..", "audio", "rosario");
+const voz = (id) => (VOZ_GUIA.has(id) ? VOICES.guia : VOICES.female);
 
-// 1) Oraciones fijas del Rosario
-const oracionesDir = path.join(__dirname, "..", "audio", "rosario");
-fs.mkdirSync(oracionesDir, { recursive: true });
-const oraciones = Object.values(ORACIONES).filter((o) => o.audio);
-console.log(`\n== Oraciones fijas (${oraciones.length}) ==`);
-for (const o of oraciones) {
-  const voice = MALE_ORACIONES.has(o.id) ? VOICES.male : VOICES.female;
-  totalChars += o.texto.length;
+const jobs = [
+  ...Object.values(ORACIONES)
+    .filter((o) => o.audio)
+    .map((o) => ({ name: o.id, text: o.texto, voice: voz(o.id) })),
+  ...Object.entries(PARTES).map(([id, p]) => ({ name: `${id}_guia`, text: p.guia, voice: voz(id) })),
+  ...Object.entries(MISTERIOS).flatMap(([key, set]) =>
+    set.lista.map((m, i) => ({ name: `misterios/${key}-${i + 1}`, text: m.texto, voice: VOICES.female }))
+  ),
+];
+
+// Cada audio cuesta créditos: sin argumentos solo se generan los que faltan;
+// con nombres (ej. "padre_nuestro") se regeneran únicamente esos.
+const pedidos = process.argv.slice(2);
+const pendientes = jobs.filter((j) =>
+  pedidos.length ? pedidos.includes(j.name) : !fs.existsSync(path.join(audioDir, `${j.name}.mp3`))
+);
+console.log(`Audios a generar: ${pendientes.length}`);
+
+let totalChars = 0;
+for (const job of pendientes) {
+  const dest = path.join(audioDir, `${job.name}.mp3`);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
   try {
-    const buf = await synth(o.texto, voice);
-    fs.writeFileSync(path.join(oracionesDir, `${o.id}.mp3`), buf);
-    console.log(`OK ${o.id} (${MALE_ORACIONES.has(o.id) ? "Nelson" : "Jhenny3"}): ${buf.length} bytes`);
+    const buf = await synth(job.text, job.voice);
+    fs.writeFileSync(dest, buf);
+    totalChars += job.text.length;
+    console.log(`OK ${job.name}: ${buf.length} bytes`);
   } catch (e) {
-    console.error(`FAIL ${o.id}:`, e.message);
+    console.error(`FAIL ${job.name}:`, e.message);
+    process.exitCode = 1;
   }
   await new Promise((r) => setTimeout(r, 400));
 }
 
-// 2) Meditaciones de los 20 misterios (siempre voz femenina)
-const misteriosDir = path.join(__dirname, "..", "audio", "rosario", "misterios");
-fs.mkdirSync(misteriosDir, { recursive: true });
-console.log(`\n== Misterios ==`);
-for (const [key, set] of Object.entries(MISTERIOS)) {
-  for (let i = 0; i < set.lista.length; i++) {
-    const misterio = set.lista[i];
-    const filename = `${key}-${i + 1}.mp3`;
-    totalChars += misterio.texto.length;
-    try {
-      const buf = await synth(misterio.texto, VOICES.female);
-      fs.writeFileSync(path.join(misteriosDir, filename), buf);
-      console.log(`OK ${filename}: ${buf.length} bytes`);
-    } catch (e) {
-      console.error(`FAIL ${filename}:`, e.message);
-    }
-    await new Promise((r) => setTimeout(r, 400));
-  }
-}
-
-console.log(`\nTotal de caracteres enviados a la API en esta corrida: ${totalChars}`);
+console.log(`Total de caracteres enviados a la API en esta corrida: ${totalChars}`);

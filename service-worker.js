@@ -1,4 +1,4 @@
-const CACHE_VERSION = "rosario-v3";
+const CACHE_VERSION = "rosario-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./js/app.js",
   "./js/voice-engine.js",
   "./js/pray-player.js",
+  "./js/camandula-player.js",
   "./js/rosario-builder.js",
   "./js/novena-builder.js",
   "./js/pwa-install.js",
@@ -28,7 +29,10 @@ const APP_SHELL = [
   "./images/novena-santa-rita.jpg",
   "./images/novena-animas-purgatorio.jpg",
   "./audio/rosario/senal_cruz.mp3",
-  "./audio/rosario/credo.mp3",
+  "./audio/rosario/contricion.mp3",
+  "./audio/rosario/padre_nuestro_guia.mp3",
+  "./audio/rosario/ave_maria_guia.mp3",
+  "./audio/rosario/gloria_guia.mp3",
   "./audio/rosario/padre_nuestro.mp3",
   "./audio/rosario/ave_maria.mp3",
   "./audio/rosario/gloria.mp3",
@@ -59,7 +63,7 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: "reload" })))).then(() => self.skipWaiting())
   );
 });
 

@@ -1,8 +1,9 @@
 import { MISTERIOS, DIA_A_MISTERIO } from "../data/rosario.js";
 import { NOVENAS } from "../data/novenas.js";
-import { buildRosarioSteps, todayWeekdayKey } from "./rosario-builder.js";
+import { buildRosarioSteps, buildCamandulaSteps, todayWeekdayKey } from "./rosario-builder.js";
 import { buildNovenaDaySteps } from "./novena-builder.js";
 import { PrayerPlayer } from "./pray-player.js";
+import { CamandulaPlayer } from "./camandula-player.js";
 import { voiceEngine, listSpanishVoices } from "./voice-engine.js";
 import { setupInstallPrompt } from "./pwa-install.js";
 
@@ -73,6 +74,7 @@ function renderHome() {
         <p class="home-kicker">Hoy corresponden los</p>
         <h2 class="home-misterio-hoy">${misterioHoy.nombre}</h2>
         <button class="btn-primary btn-rosario" data-nav="#/rosario">🌹 Rezar el Rosario</button>
+        <button class="btn-secondary" data-nav="#/camandula">📿 Rezar con camándula</button>
         <button class="btn-secondary" data-nav="#/novenas">📖 Novenas</button>
         ${
           enCurso
@@ -93,7 +95,7 @@ function renderHome() {
   );
 }
 
-function renderRosarioSetup() {
+function renderRosarioSetup(modo = "rosario") {
   stopActivePlayer();
   const hoy = todayWeekdayKey();
   const sugerido = DIA_A_MISTERIO[hoy];
@@ -109,8 +111,9 @@ function renderRosarioSetup() {
 
   app.innerHTML = `
     <div class="view">
-      ${header("Rezar el Rosario", "#/")}
+      ${header(modo === "camandula" ? "Rezar con camándula" : "Rezar el Rosario", "#/")}
       <div class="view-content">
+        ${modo === "camandula" ? `<p class="hint-text">La app reza la primera parte y tú respondes. Toca el centro de la camándula para pasar a la siguiente cuenta.</p>` : ""}
         <p class="section-label">Elige los misterios</p>
         <div class="radio-group">${opciones}</div>
         <label class="checkbox-row">
@@ -125,7 +128,7 @@ function renderRosarioSetup() {
   app.querySelector("#btn-empezar").addEventListener("click", () => {
     const key = app.querySelector('input[name="misterio"]:checked').value;
     const letanias = app.querySelector("#chk-letanias").checked;
-    navigate(`#/rosario/rezar?m=${key}&l=${letanias ? "1" : "0"}`);
+    navigate(`#/${modo}/rezar?m=${key}&l=${letanias ? "1" : "0"}`);
   });
 }
 
@@ -151,6 +154,21 @@ function renderRosarioPray(params) {
       );
     },
   });
+}
+
+function renderCamandulaPray(params) {
+  stopActivePlayer();
+  const key = params.get("m") || DIA_A_MISTERIO[todayWeekdayKey()];
+  const steps = buildCamandulaSteps(key, { incluirLetanias: params.get("l") === "1" });
+
+  app.innerHTML = `
+    <div class="view">
+      ${header(MISTERIOS[key].nombre, "#/camandula")}
+      <div class="view-content" id="player-mount"></div>
+    </div>
+  `;
+  attachTopbarEvents(app);
+  activePlayer = new CamandulaPlayer(app.querySelector("#player-mount"), steps);
 }
 
 function renderNovenasList() {
@@ -345,6 +363,8 @@ function render() {
   if (parts.length === 0) return renderHome();
   if (parts[0] === "rosario" && parts[1] === "rezar") return renderRosarioPray(params);
   if (parts[0] === "rosario") return renderRosarioSetup();
+  if (parts[0] === "camandula" && parts[1] === "rezar") return renderCamandulaPray(params);
+  if (parts[0] === "camandula") return renderRosarioSetup("camandula");
   if (parts[0] === "novenas") return renderNovenasList();
   if (parts[0] === "novena" && parts[2] === "rezar") return renderNovenaPray(parts[1], params);
   if (parts[0] === "novena") return renderNovenaDetail(parts[1]);

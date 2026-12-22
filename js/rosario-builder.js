@@ -1,4 +1,4 @@
-import { ORACIONES, MISTERIOS, LETANIAS_INVOCACIONES } from "../data/rosario.js";
+import { ORACIONES, MISTERIOS, LETANIAS_INVOCACIONES, PARTES } from "../data/rosario.js";
 
 const AUDIO_BASE = "audio/rosario/";
 const MISTERIOS_AUDIO_BASE = "audio/rosario/misterios/";
@@ -18,14 +18,7 @@ export function buildRosarioSteps(mysteryKey, { incluirLetanias = false } = {}) 
   const steps = [];
 
   steps.push(oracionStep("senal_cruz", "Señal de la Cruz"));
-  steps.push(oracionStep("credo"));
-  steps.push(oracionStep("padre_nuestro", "Padre Nuestro (por la Iglesia)"));
-
-  const intenciones = ["por la Fe", "por la Esperanza", "por la Caridad"];
-  intenciones.forEach((intencion, i) => {
-    steps.push(oracionStep("ave_maria", `Ave María — ${intencion} (${i + 1} de 3)`));
-  });
-  steps.push(oracionStep("gloria"));
+  steps.push(oracionStep("contricion"));
 
   set.lista.forEach((misterio, mi) => {
     steps.push({
@@ -57,6 +50,54 @@ export function buildRosarioSteps(mysteryKey, { incluirLetanias = false } = {}) 
   steps.push(oracionStep("salve"));
   steps.push(oracionStep("final", "Oración final"));
   steps.push(oracionStep("senal_cruz", "Señal de la Cruz (final)"));
+
+  return steps;
+}
+
+// Secuencia del modo camándula. `cuenta` es la posición en la decena:
+// 0 = Padre Nuestro, 1-10 = Ave Marías, 11 = Gloria, 12 = decena completa.
+export function buildCamandulaSteps(mysteryKey, { incluirLetanias = false } = {}) {
+  const set = MISTERIOS[mysteryKey];
+  const steps = [];
+
+  const completa = (id, titulo, extra = {}) => ({ ...oracionStep(id, titulo), ...extra });
+  const dosVoces = (id, titulo, extra) => ({
+    titulo,
+    texto: PARTES[id].guia,
+    respuesta: PARTES[id].respuesta,
+    audioSrc: `${AUDIO_BASE}${id}_guia.mp3`,
+    ...extra,
+  });
+
+  steps.push(completa("senal_cruz", "Señal de la Cruz"));
+  steps.push(completa("contricion"));
+
+  set.lista.forEach((misterio, mi) => {
+    const decena = mi + 1;
+    steps.push({
+      titulo: misterio.titulo,
+      texto: misterio.texto,
+      audioSrc: `${MISTERIOS_AUDIO_BASE}${mysteryKey}-${decena}.mp3`,
+      decena,
+    });
+    steps.push(dosVoces("padre_nuestro", "Padre Nuestro", { decena, cuenta: 0 }));
+    for (let i = 1; i <= 10; i++) {
+      steps.push(dosVoces("ave_maria", `Ave María ${i} de 10`, { decena, cuenta: i }));
+    }
+    steps.push(dosVoces("gloria", "Gloria", { decena, cuenta: 11 }));
+    steps.push(completa("fatima", undefined, { decena, cuenta: 12 }));
+  });
+
+  if (incluirLetanias) {
+    steps.push(completa("letania_intro", "Letanías (introducción)"));
+    LETANIAS_INVOCACIONES.forEach((inv) => {
+      steps.push({ titulo: "Letanías", texto: `${inv},`, respuesta: "ruega por nosotros.", audioSrc: null });
+    });
+  }
+
+  steps.push(completa("salve"));
+  steps.push(completa("final", "Oración final"));
+  steps.push(completa("senal_cruz", "Señal de la Cruz (final)"));
 
   return steps;
 }

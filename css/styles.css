@@ -488,3 +488,111 @@ input[type="range"] {
   width: 30px;
   height: 30px;
 }
+
+/* CAMÁNDULA */
+.cam-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.cam-card {
+  background: var(--card);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cam-texto {
+  margin: 0;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.cam-respuesta {
+  border: 2px solid var(--card-soft);
+  border-radius: 12px;
+  padding: 10px;
+  opacity: 0.6;
+}
+
+.tu-turno .cam-respuesta {
+  border-color: var(--gold);
+  background: var(--card-soft);
+  opacity: 1;
+  font-weight: bold;
+}
+
+.camandula {
+  position: relative;
+  width: min(290px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.cuenta {
+  position: absolute;
+  width: 8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--card-soft);
+  border: 2px solid var(--text-muted);
+}
+
+.cuenta-grande {
+  width: 12%;
+}
+
+.cuenta-rezada {
+  background: var(--text-muted);
+}
+
+.cuenta-actual {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 12px var(--gold-soft);
+}
+
+.cam-boton {
+  position: absolute;
+  inset: 17%;
+  border: none;
+  border-radius: 50%;
+  background: var(--card-soft);
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.tu-turno .cam-boton {
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #2a1b00;
+}
+
+.cam-boton:active {
+  transform: scale(0.96);
+}
+
+.cam-controles {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cam-controles button {
+  border: none;
+  background: var(--card-soft);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 10px 18px;
+  cursor: pointer;
+}

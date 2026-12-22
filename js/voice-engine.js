@@ -73,9 +73,10 @@ export async function listSpanishVoices() {
 
 class VoiceEngine {
   constructor() {
-    this.currentAudio = null;
+    // Un solo elemento de audio reutilizado: nunca suenan dos a la vez y
+    // iPhone permite seguir reproduciendo después del primer toque.
+    this.player = new Audio();
     this.currentUtterance = null;
-    this.pendingAudios = new Set();
     this.playToken = 0;
     this.rate = 0.92;
     this.pitch = 1.0;
@@ -95,23 +96,10 @@ class VoiceEngine {
     this.rate = rate;
   }
 
-  // Invalida cualquier reproducción en curso o en camino (evita que un audio
-  // que todavía estaba cargando cuando se pidió detener, termine sonando solo).
+  // Invalida cualquier reproducción en curso o en camino.
   stop() {
     this.playToken += 1;
-    if (this.currentAudio) {
-      this.currentAudio.pause();
-      this.currentAudio.currentTime = 0;
-      this.currentAudio = null;
-    }
-    for (const audio of this.pendingAudios) {
-      try {
-        audio.pause();
-      } catch (e) {
-        /* el audio ya pudo haber sido descartado */
-      }
-    }
-    this.pendingAudios.clear();
+    this.player.pause();
     if (speechSynthesis.speaking || speechSynthesis.pending) {
       speechSynthesis.cancel();
     }
@@ -136,44 +124,19 @@ class VoiceEngine {
   }
 
   _tryPlayAudio(src, onStart, onEnd, token) {
-    return new Promise((resolve) => {
-      const audio = new Audio(src);
-      this.pendingAudios.add(audio);
-      let started = false;
-
-      const forget = () => this.pendingAudios.delete(audio);
-
-      audio.addEventListener("canplay", () => {
-        forget();
-        if (token !== this.playToken) {
-          resolve(false);
-          return;
-        }
-        started = true;
-        this.currentAudio = audio;
-        if (onStart) onStart();
-        audio.play().catch(() => resolve(false));
-        resolve(true);
-      });
-      audio.addEventListener("error", () => {
-        forget();
-        if (!started) resolve(false);
-      });
-      audio.addEventListener("ended", () => {
-        forget();
-        if (token !== this.playToken) return;
-        this.currentAudio = null;
-        if (onEnd) onEnd();
-      });
-      audio.load();
-      // Si en 2.5s no pudo cargar, asumimos que no existe el archivo.
-      setTimeout(() => {
-        if (!started) {
-          forget();
-          resolve(false);
-        }
-      }, 2500);
-    });
+    const audio = this.player;
+    audio.onended = () => {
+      if (token === this.playToken && onEnd) onEnd();
+    };
+    audio.src = src;
+    // play() se llama de inmediato para que cuente como parte del toque del usuario.
+    return audio.play().then(
+      () => {
+        if (token === this.playToken && onStart) onStart();
+        return true;
+      },
+      () => false
+    );
   }
 
   async _speakWithDevice(text, onStart, onEnd, token) {

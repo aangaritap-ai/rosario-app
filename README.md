@@ -30,13 +30,19 @@ Abre `http://localhost:8842` en el navegador.
 
 ## Voz de las oraciones
 
-- **Rosario (oraciones fijas: Padre Nuestro, Ave María, Gloria, Credo,
-  Salve, Señal de la Cruz, Oración de Fátima, Oración final):** audio
-  pregrabado con IA (ElevenLabs, voz "Jhenny 3"), guardado en
-  `audio/rosario/*.mp3`. Se generó una sola vez con `scripts/generate_audio.js`.
-- **Novenas y meditaciones de los misterios:** voz del teléfono (Web Speech
-  API), gratis y sin límite. La app elige automáticamente la mejor voz
-  femenina en español disponible; se puede cambiar en Ajustes ⚙.
+- **Rosario (oraciones y misterios):** audio pregrabado con IA (ElevenLabs),
+  guardado en `audio/rosario/`. El Padre Nuestro y el Acto de Contrición usan
+  la voz `W1hAcdh0RNsPYUA7fkJh`; el resto, "Jhenny 3".
+- **Novenas y letanías:** voz del teléfono (Web Speech API), gratis y sin
+  límite. La app elige automáticamente la mejor voz femenina en español
+  disponible; se puede cambiar en Ajustes ⚙.
+
+## Dos formas de rezar el Rosario
+
+- **Rezar el Rosario:** la app reza todo y avanza sola.
+- **Rezar con camándula:** la app reza la primera mitad de cada oración
+  (archivos `*_guia.mp3`), la persona responde y toca el centro de la
+  camándula para pasar a la siguiente cuenta.
 
 ### Regenerar o añadir audio con IA
 
@@ -52,9 +58,9 @@ audio de las novenas:
    ```bash
    node scripts/generate_audio.js
    ```
-   Este script solo genera las 8 oraciones fijas del Rosario (reutilizadas
-   en cada decena), usando el modelo más económico de ElevenLabs
-   (`eleven_flash_v2_5`), para gastar el mínimo posible de la cuenta.
+   Sin argumentos solo genera los audios que faltan. Para rehacer uno en
+   particular, escribe su nombre: `node scripts/generate_audio.js padre_nuestro`.
+   Usa el modelo más económico de ElevenLabs (`eleven_flash_v2_5`).
 3. `scripts/list_voices.js` lista todas las voces disponibles en la cuenta,
    y `scripts/generate_samples.js` genera muestras cortas para comparar
    voces antes de generar el audio final.
